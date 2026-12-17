@@ -12,7 +12,7 @@ TransactionCard.propTypes = {
     title: PropTypes.string.isRequired,
     amount: PropTypes.string.isRequired,
     category_name: PropTypes.string.isRequired,
-    date: PropTypes.string.isRequired,
+    transaction_date: PropTypes.string.isRequired,
     note: PropTypes.string,
     currency_code: PropTypes.string.isRequired,
   }).isRequired,
@@ -59,7 +59,7 @@ export default function TransactionCard({
           <span>
             <p>{transaction?.category_name}</p>
           </span>
-          <p>{dayjs(transaction?.date).format("DD-MM-YYYY")}</p>
+          <p>{dayjs(transaction?.transaction_date).format("DD-MM-YYYY")}</p>
         </div>
 
         {!isDashboardStyle && (

@@ -35,7 +35,7 @@ export default function GetRatesByBaseCurrencyCard({
 
       return response.data;
     },
-    initialData: "USD",
+    defaultOption: "USD",
   });
 
   const handleCurrencyChange = (option) => {

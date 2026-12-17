@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router";
 import { routeConfig } from "../../../shared/routes/config/routeConfig";
 
+// TODO: figma
 export const AppRouter = () => {
   return (
     <Routes>

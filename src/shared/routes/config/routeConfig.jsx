@@ -4,8 +4,7 @@ import SignupPage from "../../../pages/Auth/SignupPage";
 import LoginPage from "../../../pages/Auth/LoginPage";
 import AppLayout from "../../ui/Layouts/AppLayout";
 import DashboardPage from "../../../pages/DashboardPage";
-import ExpensePage from "../../../pages/ExpensePage";
-import IncomePage from "../../../pages/IncomePage";
+import TransactionsPage from "../../../pages/TransactionsPage";
 import UserProfilePage from "../../../pages/UserProfilePage";
 import CurrenciesAndNewsPage from "../../../pages/CurrenciesAndNewsPage";
 import NewsPage from "../../../pages/NewsPage";
@@ -22,8 +21,14 @@ export const routeConfig = [
     ),
     children: [
       { index: true, element: <DashboardPage /> },
-      { path: "expense", element: <ExpensePage /> },
-      { path: "income", element: <IncomePage /> },
+      {
+        path: "expense",
+        element: <TransactionsPage key="EXPENSE" type="EXPENSE" />,
+      },
+      {
+        path: "income",
+        element: <TransactionsPage key="INCOME" type="INCOME" />,
+      },
       { path: "profile", element: <UserProfilePage /> },
       { path: "content", element: <CurrenciesAndNewsPage /> },
       { path: "/news/:id", element: <NewsPage /> },

@@ -1,8 +1,9 @@
 const {
   addUserTransaction,
-  getUserTransactions,
+  getUserTransactionsByMonth,
   deleteUserTransaction,
   updateUserTransaction,
+  getMonthStats,
   getData,
   getAllCategories,
 } = require("../services/transactionServices.js");
@@ -26,8 +27,8 @@ const addTransaction = async (req, res, next) => {
     !amount ||
     !currencyId ||
     !date ||
-    !title.trim() ||
-    (!categoryId && !categoryName)
+    !title?.trim() ||
+    (!categoryId && !categoryName?.trim())
   ) {
     return next(
       ApiError.badRequest(
@@ -37,19 +38,19 @@ const addTransaction = async (req, res, next) => {
   }
 
   try {
-    const transaction = await addUserTransaction({
+    await addUserTransaction({
       userId,
       type,
       amount,
       currencyId,
       categoryId,
-      categoryName,
+      categoryName: categoryName?.trim(),
       date,
-      title,
-      note,
+      title: title.trim(),
+      note: note?.trim(),
     });
 
-    return res.status(201).json(transaction);
+    return res.status(201).send();
   } catch (err) {
     next(err);
   }
@@ -57,21 +58,21 @@ const addTransaction = async (req, res, next) => {
 
 const getTransactions = async (req, res, next) => {
   const userId = req.user.id;
-  const { type, page = 1, limit = 20 } = req.query;
+  const { type, before } = req.query;
+  const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
   if (!type) {
     return next(ApiError.badRequest("Type is required field"));
   }
 
-  try {
-    const transactions = await getUserTransactions({
-      userId,
-      type,
-      page: Number(page),
-      limit: Number(limit),
-    });
+  if (before && !MONTH_RE.test(before)) {
+    return next(ApiError.badRequest("Invalid cursor"));
+  }
 
-    return res.status(200).json(transactions);
+  try {
+    const result = await getUserTransactionsByMonth({ userId, type, before });
+
+    return res.status(200).json(result);
   } catch (err) {
     next(err);
   }
@@ -82,11 +83,12 @@ const deleteTransaction = async (req, res, next) => {
   const userId = req.user.id;
 
   try {
-    await deleteUserTransaction({ transactionId, userId });
-
-    return res.status(200).json({
-      message: "Transaction deleted successfully",
+    await deleteUserTransaction({
+      transactionId,
+      userId,
     });
+
+    return res.status(204).send();
   } catch (err) {
     next(err);
   }
@@ -95,20 +97,44 @@ const deleteTransaction = async (req, res, next) => {
 const updateTransaction = async (req, res, next) => {
   const transactionId = req.params.id;
   const userId = req.user.id;
+  const { title, amount, categoryId, categoryName, date, note } = req.body;
 
   try {
-    const updatedTransaction = await updateUserTransaction({
+    await updateUserTransaction({
       transactionId,
       userId,
-      ...req.body,
+      title: title?.trim(),
+      amount,
+      categoryId,
+      categoryName: categoryName?.trim(),
+      date,
+      note: note?.trim(),
     });
 
-    return res.status(200).json(updatedTransaction);
+    return res.status(204).send();
   } catch (err) {
     next(err);
   }
 };
 
+const monthStats = async (req, res, next) => {
+  const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  const TYPES = ["INCOME", "EXPENSE"];
+
+  try {
+    const { type, month } = req.query;
+    if (!TYPES.includes(type)) throw ApiError.badRequest("Invalid type");
+    if (!MONTH_RE.test(month)) throw ApiError.badRequest("Invalid month");
+
+    const result = await getMonthStats({ userId: req.user.id, type, month });
+
+    return res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// TODO: move to dashboard
 const getDashboardData = async (req, res, next) => {
   const userId = req.user.id;
 
@@ -142,6 +168,7 @@ module.exports = {
   getTransactions,
   deleteTransaction,
   updateTransaction,
+  monthStats,
   getDashboardData,
   getCategories,
 };

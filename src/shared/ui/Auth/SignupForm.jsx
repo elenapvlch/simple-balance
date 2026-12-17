@@ -35,7 +35,7 @@ export default function SignupForm({ onSignup, isSignupLoading }) {
 
       return response.data;
     },
-    initialData: "USD",
+    defaultOption: "USD",
   });
 
   const handleChangeCurrency = (option) => {

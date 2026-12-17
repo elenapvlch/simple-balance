@@ -1,150 +1,103 @@
-import { useState, useEffect } from "react";
-import axiosInstance from "../utils/axiosInstance";
-import { API_PATHS } from "../utils/apiPaths";
-import {
-  selectTransactions,
-  addTransactionToRedux,
-  deleteTransactionFromRedux,
-  setTransactions,
-  updateTransactionInRedux,
-} from "../redux/slices/transactionsSlice";
-import { useSelector, useDispatch } from "react-redux";
+import { useCallback, useState } from "react";
 import toast from "react-hot-toast";
+import {
+  useGetTransactionsInfiniteQuery,
+  useCreateTransactionMutation,
+  useUpdateTransactionMutation,
+  useDeleteTransactionMutation,
+} from "../redux/api/api";
 import { getErrorMessage } from "../utils/getErrorMessage";
 
 export function useTransactions(type) {
-  const [isOpenDialogModal, setIsOpenDialogModal] = useState(false);
+  // state
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isCreateLoading, setIsCreateLoading] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
-  const [updatingId, setUpdatingId] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [hasNextPage, setHasNextPage] = useState(false);
-  const transactions = useSelector(selectTransactions);
-  const dispatch = useDispatch();
-  const LIMIT = 20;
+  // query
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage,
+    isError,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useGetTransactionsInfiniteQuery(type);
+  const pages = data?.pages ?? [];
+  // mutations
+  const [create, createState] = useCreateTransactionMutation();
+  const [update, updateState] = useUpdateTransactionMutation();
+  const [remove, deleteState] = useDeleteTransactionMutation();
 
-  useEffect(() => {
-    let isCancelled = false;
+  const retry = useCallback(
+    () => (data ? fetchNextPage() : refetch()),
+    [data, fetchNextPage, refetch],
+  );
 
-    const getTransactions = async () => {
-      setIsLoading(true);
-
+  const createTransaction = useCallback(
+    async (payload) => {
       try {
-        const response = await axiosInstance.get(
-          API_PATHS.TRANSACTIONS.GET_TRANSACTIONS_BY_TYPE(
-            type,
-            currentPage,
-            LIMIT,
-          ),
-        );
+        await create(payload).unwrap();
 
-        if (isCancelled) return;
-
-        dispatch(setTransactions(response.data.transactions ?? []));
-
-        setHasNextPage(response.data.pagination.hasNext ?? false);
+        setIsDialogOpen(false);
+        toast.success("Transaction added");
       } catch (err) {
-        if (isCancelled) return;
-        console.error(err);
         toast.error(getErrorMessage(err));
-      } finally {
-        if (!isCancelled) setIsLoading(false);
+        console.log(err);
       }
-    };
+    },
+    [create],
+  );
 
-    getTransactions();
+  const startEdit = useCallback((t) => setEditingId(t.id), []);
+  const cancelEdit = useCallback(() => setEditingId(null), []);
 
-    return () => {
-      isCancelled = true;
-    };
-  }, [dispatch, type, currentPage]);
+  const saveEdit = useCallback(
+    async (payload) => {
+      try {
+        await update(payload).unwrap();
 
-  const handleCreateTransaction = async (data) => {
-    setIsCreateLoading(true);
+        setEditingId(null);
+        toast.success("Transaction updated successfully");
+      } catch (err) {
+        toast.error(getErrorMessage(err));
+        console.log(err);
+      }
+    },
+    [update],
+  );
 
-    try {
-      const response = await axiosInstance.post(
-        API_PATHS.TRANSACTIONS.ADD_TRANSACTION,
-        data,
-      );
+  const deleteTransaction = useCallback(
+    async (id) => {
+      try {
+        await remove(id).unwrap();
 
-      dispatch(addTransactionToRedux(response.data));
-
-      setIsOpenDialogModal(false);
-    } catch (err) {
-      console.error(err);
-      toast.error(getErrorMessage(err));
-    } finally {
-      setIsCreateLoading(false);
-    }
-  };
-
-  const handleDeleteTransaction = async (id) => {
-    setDeletingId(id);
-
-    try {
-      const response = await axiosInstance.delete(
-        API_PATHS.TRANSACTIONS.TRANSACTIONS_BY_ID(id),
-      );
-
-      dispatch(deleteTransactionFromRedux(id));
-
-      toast.success(
-        response.data?.message || "Transaction deleted successfully",
-      );
-    } catch (err) {
-      console.error(err);
-      toast.error(getErrorMessage(err));
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const handleEditTransaction = (transaction) => setEditingId(transaction.id);
-
-  const handleCancelEdit = () => setEditingId(null);
-
-  const handleSaveEdit = async (updatedTransaction) => {
-    setUpdatingId(updatedTransaction.id);
-
-    try {
-      const response = await axiosInstance.put(
-        API_PATHS.TRANSACTIONS.TRANSACTIONS_BY_ID(updatedTransaction.id),
-        updatedTransaction,
-      );
-
-      dispatch(updateTransactionInRedux(response.data));
-
-      setEditingId(null);
-    } catch (err) {
-      console.error(err);
-      toast.error(getErrorMessage(err));
-    } finally {
-      setUpdatingId(null);
-    }
-  };
+        toast.success("Transaction deleted successfully");
+      } catch (err) {
+        toast.error(getErrorMessage(err));
+        console.log(err);
+      }
+    },
+    [remove],
+  );
 
   return {
-    // state
-    transactions,
-    isOpenDialogModal,
-    setIsOpenDialogModal,
-    editingId,
+    pages,
     isLoading,
-    isCreateLoading,
-    deletingId,
-    updatingId,
-    currentPage,
-    setCurrentPage,
-    hasNextPage,
-    setHasNextPage,
-    // handlers
-    handleCreateTransaction,
-    handleDeleteTransaction,
-    handleEditTransaction,
-    handleCancelEdit,
-    handleSaveEdit,
+    isFetchingNextPage,
+    isError,
+    hasNextPage: hasNextPage ?? false,
+    fetchNextPage,
+    retry,
+    isDialogOpen,
+    setIsDialogOpen,
+    editingId,
+    startEdit,
+    cancelEdit,
+    createTransaction,
+    isCreating: createState.isLoading,
+    saveEdit,
+    updatingId: updateState.isLoading ? updateState.originalArgs?.id : null, // originalArgs = transaction.id
+    deleteTransaction,
+    deletingId: deleteState.isLoading ? deleteState.originalArgs : null,
   };
 }
