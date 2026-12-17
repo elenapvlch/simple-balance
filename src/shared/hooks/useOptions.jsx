@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { getErrorMessage } from "../utils/getErrorMessage";
 
-export function useOptions({ queryKey, queryFn, initialData }) {
+// TODO: remove
+export function useOptions({ queryKey, queryFn, defaultOption }) {
   const [selectedOption, setSelectedOption] = useState(null);
   const [allOptions, setAllOptions] = useState([]);
-  const [isOptionsLoading, setIsOptionsLoading] = useState(false);
+  const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [optionsApiError, setOptionsApiError] = useState("");
 
   useEffect(() => {
@@ -12,22 +13,23 @@ export function useOptions({ queryKey, queryFn, initialData }) {
 
     const getOptions = async () => {
       setIsOptionsLoading(true);
+      setOptionsApiError("");
 
       try {
         const result = await queryFn();
 
         if (didCancel) return;
 
-        const normalizedOptions = result.map((option) => ({
+        const normalizedOptions = (result ?? []).map((option) => ({
           label: option.name,
           value: option.id,
         }));
 
-        setAllOptions(normalizedOptions || []);
+        setAllOptions(normalizedOptions);
 
         const option =
-          normalizedOptions.find((o) => o.value === initialData) ??
-          normalizedOptions.find((o) => o.label === initialData) ??
+          normalizedOptions.find((o) => o.value === defaultOption) ??
+          normalizedOptions.find((o) => o.label === defaultOption) ??
           null;
 
         setSelectedOption(option);

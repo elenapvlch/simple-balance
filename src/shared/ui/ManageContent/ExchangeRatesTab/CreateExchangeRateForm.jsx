@@ -40,7 +40,7 @@ export default function CreateExchangeRateForm({
 
       return response.data;
     },
-    initialData: "USD",
+    defaultOption: "USD",
   });
 
   const handleCurrencyChange = (option) => {

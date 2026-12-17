@@ -1,4 +1,4 @@
-const { getAllCurrencies } = require("../services/currenciesServer.js");
+const { getAllCurrencies } = require("../services/currenciesServices.js");
 
 const getCurrencies = async (_req, res, next) => {
   try {
