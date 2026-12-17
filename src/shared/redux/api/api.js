@@ -55,7 +55,7 @@ export const api = createApi({
     updateTransaction: build.mutation({
       query: ({ id, ...body }) => ({
         url: API_PATHS.TRANSACTIONS.TRANSACTIONS_BY_ID(id),
-        method: "PUT",
+        method: "PATCH",
         data: body,
       }),
       invalidatesTags: (_res, _err, arg) => [

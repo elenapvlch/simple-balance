@@ -14,7 +14,7 @@ export default function EditTransactionForm({
 
   return (
     <form
-      onSubmit={form.handleSubmit(onSave)}
+      onSubmit={form.handleSubmit(onSave, onCancel)}
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
       className="w-full flex flex-col gap-2"
     >

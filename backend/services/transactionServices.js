@@ -169,7 +169,7 @@ const updateUserTransaction = ({
         category_id: resolvedCategoryId,
         transaction_date: date,
         title,
-        note,
+        note: note === undefined ? undefined : note.trim() || null,
       }).filter(([, v]) => v !== undefined),
     );
 

@@ -15,6 +15,7 @@ export function useTransactionForm({ type, transaction }) {
     date: transaction?.transaction_date?.slice(0, 10) ?? todayLocal(),
     note: transaction?.note ?? "",
   }));
+
   const [chosenCategory, setChosenCategory] = useState(undefined); // null when the user clears the select
   const [errors, setErrors] = useState({});
   const { options, isLoading, error } = useCategories(txType);
@@ -48,38 +49,47 @@ export function useTransactionForm({ type, transaction }) {
     clearError("selectedCategory");
   };
 
+  // snapshot of initial values
+  const [initial] = useState(() => ({
+    title: transaction?.title ?? "",
+    amount: transaction ? Number(transaction.amount) : null,
+    date: transaction?.transaction_date?.slice(0, 10) ?? "",
+    note: transaction?.note ?? "",
+  }));
+
   // user choice takes precedence over the default value
   const category =
     chosenCategory !== undefined ? chosenCategory : defaultCategory;
 
-  const buildPayload = () => {
-    const base = {
-      title: values.title.trim(),
-      amount: values.amount,
-      date: values.date,
-      note: values.note.trim(),
-    };
+  const buildCreatePayload = () => ({
+    type: txType,
+    currencyId: user.base_currency_id,
+    title: values.title.trim(),
+    amount: values.amount,
+    date: values.date,
+    note: values.note.trim(),
+    categoryId: category?.isCustom ? null : category?.value,
+    categoryName: category?.isCustom ? category.label : null,
+  });
 
-    // If the category has not changed, do not send it. Otherwise, the backend might reject the transaction due to an inactive category
-    const unchanged = isEdit && category?.value === transaction.category_id;
-    const categoryFields = unchanged
-      ? {}
-      : {
-          categoryId: category?.isCustom ? null : category?.value,
-          categoryName: category?.isCustom ? category.label : null,
-        };
+  const buildPatchPayload = () => {
+    const patch = {};
+    const title = values.title.trim();
+    const note = values.note.trim();
 
-    return isEdit
-      ? { id: transaction.id, ...base, ...categoryFields }
-      : {
-          type: txType,
-          currencyId: user.base_currency_id,
-          ...base,
-          ...categoryFields,
-        };
+    if (title !== initial.title) patch.title = title;
+    if (Number(values.amount) !== initial.amount) patch.amount = values.amount; // Number(): "12.5" and "12.50" do not include changes
+    if (values.date !== initial.date) patch.date = values.date;
+    if (note !== initial.note) patch.note = note;
+    if (category?.value !== transaction.category_id) {
+      patch.categoryId = category?.isCustom ? null : category?.value;
+      if (category?.isCustom) patch.categoryName = category.label;
+    }
+
+    return patch;
   };
 
-  const handleSubmit = (onSubmit) => (e) => {
+  const handleSubmit = (onSubmit, onNoChanges) => (e) => {
     e.preventDefault();
 
     const found = transactionsValidate({
@@ -90,7 +100,12 @@ export function useTransactionForm({ type, transaction }) {
     setErrors(found);
     if (Object.keys(found).length) return;
 
-    onSubmit(buildPayload());
+    if (!isEdit) return onSubmit(buildCreatePayload());
+
+    const patch = buildPatchPayload();
+    if (Object.keys(patch).length === 0) return onNoChanges?.();
+
+    onSubmit({ id: transaction.id, ...patch });
   };
 
   return {
