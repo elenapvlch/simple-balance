@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "../context/auth/useAuth";
-import { useCategories } from "./useCategories";
+import { useGetCategoriesQuery } from "../redux/api/api";
 import { transactionsValidate } from "../utils/validate";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 const todayLocal = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 
@@ -18,7 +19,7 @@ export function useTransactionForm({ type, transaction }) {
 
   const [chosenCategory, setChosenCategory] = useState(undefined); // null when the user clears the select
   const [errors, setErrors] = useState({});
-  const { options, isLoading, error } = useCategories(txType);
+  const { data: options, isLoading, error } = useGetCategoriesQuery(txType);
 
   const defaultCategory = useMemo(() => {
     if (isEdit) {
@@ -28,7 +29,7 @@ export function useTransactionForm({ type, transaction }) {
       };
     }
 
-    return options.find((o) => o.label === "Other") ?? null;
+    return options?.find((o) => o.label === "Other") ?? null;
   }, [isEdit, transaction, options]);
 
   const clearError = (key) =>
@@ -114,7 +115,13 @@ export function useTransactionForm({ type, transaction }) {
     category,
     changeCategory,
     errors,
-    categories: { options, isLoading, error },
+    categories: {
+      options,
+      isLoading,
+      error: error
+        ? getErrorMessage(error, "Options not loaded. Please try again")
+        : "",
+    },
     handleSubmit,
   };
 }
