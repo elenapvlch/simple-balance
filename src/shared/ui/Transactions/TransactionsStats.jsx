@@ -37,10 +37,6 @@ export default function TransactionsStats({ type }) {
       ? ((data.total - data.previousTotal) / data.previousTotal) * 100
       : null;
 
-  // opposing income and expenses
-  const isGood =
-    change === null ? null : type === "INCOME" ? change >= 0 : change <= 0;
-
   const topCategory = categories.find((c) => !c.isRest);
 
   if (isLoading) {
@@ -79,7 +75,7 @@ export default function TransactionsStats({ type }) {
         <Button
           variant="icon"
           aria-label="Next month"
-          disabled={month >= currentMonth}
+          disabled={month >= currentMonth && !data.hasNewer}
           onClick={() => shiftMonth(1)}
         >
           <ArrowIcon className="text-emerald-800" />
@@ -103,13 +99,6 @@ export default function TransactionsStats({ type }) {
               change === null
                 ? "—"
                 : `${change > 0 ? "+" : ""}${change.toFixed(0)}%`
-            }
-            tone={
-              isGood === null
-                ? ""
-                : isGood
-                  ? "text-emerald-700"
-                  : "text-rose-600"
             }
           />
 
@@ -159,12 +148,12 @@ export default function TransactionsStats({ type }) {
   );
 }
 
-function Stat({ label, value, hint, tone = "" }) {
+function Stat({ label, value, hint }) {
   return (
     <div className="flex flex-col items-center">
       <div>
         <p className="text-xs text-gray-400 truncate">{label}</p>
-        <p className={`text-lg font-medium text-slate-900 truncate ${tone}`}>
+        <p className={"text-lg font-medium text-slate-900 truncate"}>
           {value}
           {hint && <span className="text-xs text-gray-400 ml-1">{hint}</span>}
         </p>

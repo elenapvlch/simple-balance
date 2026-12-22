@@ -190,7 +190,7 @@ const getMonthStats = async ({ userId, type, month }) => {
   const TOP_CATEGORIES = 6;
   const start = `${month}-01`;
 
-  const [totals, breakdown, older] = await Promise.all([
+  const [totals, breakdown, older, newer] = await Promise.all([
     knex.raw(
       `
       SELECT
@@ -244,6 +244,11 @@ const getMonthStats = async ({ userId, type, month }) => {
       .where({ user_id: userId, type })
       .where("transaction_date", "<", start)
       .first("id"),
+
+    knex("transactions")
+      .where({ user_id: userId, type })
+      .whereRaw("transaction_date >= (?::date + interval '1 month')", [start])
+      .first("id"),
   ]);
 
   const { current, previous } = totals.rows[0];
@@ -253,6 +258,7 @@ const getMonthStats = async ({ userId, type, month }) => {
     total: Number(current),
     previousTotal: Number(previous),
     hasOlder: Boolean(older),
+    hasNewer: Boolean(newer),
     categories: breakdown.rows.map((r) => ({
       id: r.id, // null for "Others"
       name: r.name,

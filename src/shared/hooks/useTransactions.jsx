@@ -42,7 +42,7 @@ export function useTransactions(type) {
         toast.success("Transaction added");
       } catch (err) {
         toast.error(getErrorMessage(err));
-        console.log(err);
+        console.error(err);
       }
     },
     [create],
@@ -60,7 +60,7 @@ export function useTransactions(type) {
         toast.success("Transaction updated successfully");
       } catch (err) {
         toast.error(getErrorMessage(err));
-        console.log(err);
+        console.error(err);
       }
     },
     [update],
@@ -74,7 +74,7 @@ export function useTransactions(type) {
         toast.success("Transaction deleted successfully");
       } catch (err) {
         toast.error(getErrorMessage(err));
-        console.log(err);
+        console.error(err);
       }
     },
     [remove],
