@@ -1,88 +1,56 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
+import CreateTransactionForm from "../Transactions/CreateTransactionForm";
+import TransactionItem from "../Transactions/TransactionItem";
+import TransactionsStats from "../Transactions/TransactionsStats";
 import Button from "../Button";
 import DialogModal from "../DialogModal";
-import CreateTransactionForm from "../Transactions/CreateTransactionForm";
-import TransactionsList from "../Transactions/TransactionsList";
-import Loader from "../Loader";
-import CustomLineChart from "../Transactions/CustomLineChart";
 import Card from "../Card";
-import { groupTransactionsByMonth } from "../../utils/sort";
-import PropTypes from "prop-types";
+import EmptyCard from "../Transactions/EmptyCard";
+import Loader from "../Loader";
+import dayjs from "dayjs";
 
-TransactionsLayout.propTypes = {
-  isOpenDialogModal: PropTypes.bool.isRequired,
-  setIsOpenDialogModal: PropTypes.func.isRequired,
-  title: PropTypes.string.isRequired,
-  type: PropTypes.string.isRequired,
-  transactions: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.number.isRequired,
-      type: PropTypes.string.isRequired,
-      amount: PropTypes.string.isRequired,
-      description: PropTypes.string.isRequired,
-      date: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  onCreate: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  onEdit: PropTypes.func.isRequired,
-  onSaveEdit: PropTypes.func.isRequired,
-  onCancelEdit: PropTypes.func.isRequired,
-  isLoading: PropTypes.bool.isRequired,
-  isCreateLoading: PropTypes.bool.isRequired,
-  deletingId: PropTypes.number,
-  editingId: PropTypes.number,
-  updatingId: PropTypes.number,
-  setCurrentPage: PropTypes.func.isRequired,
-  hasNextPage: PropTypes.bool.isRequired,
-};
+export default function TransactionsLayout({ type, title, label, tx }) {
+  const {
+    pages,
+    isLoading,
+    isFetchingNextPage,
+    isError,
+    hasNextPage,
+    fetchNextPage,
+    retry,
+    isDialogOpen,
+    setIsDialogOpen,
+    editingId,
+    startEdit,
+    cancelEdit,
+    createTransaction,
+    isCreating,
+    saveEdit,
+    updatingId,
+    deleteTransaction,
+    deletingId,
+  } = tx;
+  const isEmpty = !isLoading && !isError && pages[0]?.transactions.length === 0;
 
-export default function TransactionsLayout({
-  isOpenDialogModal,
-  setIsOpenDialogModal,
-  title,
-  type,
-  transactions,
-  onCreate,
-  onDelete,
-  onEdit,
-  onSaveEdit,
-  onCancelEdit,
-  isLoading,
-  isCreateLoading,
-  deletingId,
-  editingId,
-  updatingId,
-  setCurrentPage,
-  hasNextPage,
-}) {
-  const observer = useRef(null);
-  const groupedTransactions = groupTransactionsByMonth(transactions);
+  // infinity scroll
+  const sentinelRef = useRef(null);
+  const canLoadMore =
+    hasNextPage && !isFetchingNextPage && !isLoading && !isError;
 
   useEffect(() => {
-    return () => observer.current?.disconnect();
-  }, []);
+    const node = sentinelRef.current;
 
-  const observerTarget = useCallback(
-    (node) => {
-      if (!node) return;
+    if (!node || !canLoadMore) return;
 
-      if (observer.current) {
-        observer.current.disconnect();
-      }
+    const observer = new IntersectionObserver(
+      (entries) => entries[0].isIntersecting && fetchNextPage(),
+      { rootMargin: "200px" },
+    );
 
-      observer.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isLoading) {
-          setCurrentPage((prev) => prev + 1);
-        }
-      });
+    observer.observe(node);
 
-      if (node) {
-        observer.current.observe(node);
-      }
-    },
-    [isLoading, hasNextPage, setCurrentPage],
-  );
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage]);
 
   return (
     <>
@@ -93,80 +61,79 @@ export default function TransactionsLayout({
             Transaction overview: List & Last 10 Transactions Chart
           </p>
         </div>
-        <Button onClick={() => setIsOpenDialogModal(true)} variant="primary">
+        <Button onClick={() => setIsDialogOpen(true)} variant="primary">
           Add Transaction
         </Button>
       </div>
 
       <DialogModal
-        isOpen={isOpenDialogModal}
-        onClose={() => setIsOpenDialogModal(false)}
-        title={`New ${type === "INCOME" ? "income" : "expense"}`}
+        isOpen={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+        title={`New ${label}`}
       >
-        <CreateTransactionForm
-          type={type}
-          onCreate={onCreate}
-          onClose={() => setIsOpenDialogModal(false)}
-          isCreateLoading={isCreateLoading}
-        />
+        {
+          <CreateTransactionForm
+            type={type}
+            onCreate={createTransaction}
+            isCreating={isCreating}
+          />
+        }
       </DialogModal>
 
       <div className="flex flex-col lg:flex-row gap-5">
         <Card className="flex-1 h-fit min-h-90 mt-1">
-          {transactions.length === 0 && !isLoading ? (
-            <div className="flex flex-col min-h-77.5 items-center justify-center">
-              <p className="text-sm text-cyan-950">No transactions yet</p>
-              <p className="text-xs text-gray-300 mt-1">
-                Add your first transaction to see the chart
-              </p>
-            </div>
+          {isEmpty ? (
+            <EmptyCard text="Add your first transaction to see the chart" />
           ) : (
-            <CustomLineChart transactions={transactions} />
+            <TransactionsStats type={type} />
           )}
         </Card>
 
         <div className="flex flex-col flex-1 lg:min-h-0">
-          <div className="flex flex-col gap-5 lg:min-h-0 lg:max-h-192 xl:max-h-256 2xl:max-h-240 lg:overflow-y-auto lg:scroll-smooth">
-            {transactions.length === 0 && !isLoading && (
-              <Card className="flex min-h-90 flex-col items-center justify-center mt-1">
-                <p className="text-sm text-cyan-950 lg:shrink-0">
-                  No transactions yet
-                </p>
-                <p className="text-xs text-gray-300 mt-1 lg:shrink-0">
-                  Add your first transaction to see the list
-                </p>
+          <div className="flex flex-col gap-5 lg:min-h-0 lg:max-h-[80vh] lg:overflow-y-auto lg:scroll-smooth">
+            {isLoading ? (
+              <div className="flex items-center justify-center min-h-77.5">
+                <Loader className="w-6 h-6" />
+              </div>
+            ) : isEmpty ? (
+              <Card className="mt-1">
+                <EmptyCard text="Add your first transaction to see the list" />
               </Card>
+            ) : (
+              <>
+                {(pages ?? []).map((page) => (
+                  <section key={page.month}>
+                    {!isEmpty && (
+                      <h3 className="text-lg font-medium text-slate-900 mb-2 mt-1">
+                        {dayjs(`${page.month}-01`).format("MMMM YYYY")}
+                      </h3>
+                    )}
+                    <div className="flex flex-col gap-3">
+                      {page.transactions.map((t) => (
+                        <TransactionItem
+                          key={t.id}
+                          transaction={t}
+                          isEditing={editingId === t.id}
+                          onDelete={deleteTransaction}
+                          onEdit={startEdit}
+                          onSaveEdit={saveEdit}
+                          onCancelEdit={cancelEdit}
+                          isDeleteLoading={deletingId === t.id}
+                          isSaveEditLoading={updatingId === t.id}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </>
             )}
 
-            {groupedTransactions.map((group) => (
-              <section key={group.key}>
-                <h3 className="text-lg font-medium text-slate-900 mb-2 mt-1 lg:shrink-0">
-                  {group.label}
-                </h3>
-
-                <div className="flex flex-col gap-3">
-                  {group.transactions.map((t) => (
-                    <TransactionsList
-                      key={t.id}
-                      transaction={t}
-                      isEditing={editingId === t.id}
-                      onDelete={onDelete}
-                      onEdit={onEdit}
-                      onSaveEdit={onSaveEdit}
-                      onCancelEdit={onCancelEdit}
-                      isDeleteLoading={deletingId === t.id}
-                      isSaveEditLoading={updatingId === t.id}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-
             <div
-              ref={observerTarget}
-              className="flex justify-center items-center"
+              ref={sentinelRef}
+              className="flex justify-center items-center min-h-6"
+              aria-live="polite"
             >
-              {isLoading && (
+              {isFetchingNextPage && (
                 <div className="flex flex-col items-center gap-1">
                   <p className="text-gray-300 text-xs">
                     Loading more transactions...
@@ -175,9 +142,20 @@ export default function TransactionsLayout({
                 </div>
               )}
 
-              {!hasNextPage && !isLoading && transactions.length !== 0 && (
-                <p className="text-gray-300 text-xs">No more transactions</p>
+              {isError && (
+                <div className="flex items-center justify-center min-h-77.5">
+                  <Button variant="secondary" onClick={retry}>
+                    Failed to load. Retry
+                  </Button>
+                </div>
               )}
+
+              {!hasNextPage &&
+                !isLoading &&
+                !isError &&
+                pages.at(-1)?.transactions.length > 0 && (
+                  <p className="text-gray-300 text-xs">No more transactions</p>
+                )}
             </div>
           </div>
         </div>

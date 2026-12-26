@@ -40,7 +40,6 @@ const registerUser = async ({ email, userName, password, currencyId }) => {
       "users.user_role",
       "users.base_currency_id",
       "currencies.code as currency_code",
-      "currencies.symbol as currency_symbol",
     )
     .first();
 
@@ -60,7 +59,6 @@ const loginUser = async ({ email, password }) => {
       "users.user_role",
       "users.base_currency_id",
       "currencies.code as currency_code",
-      "currencies.symbol as currency_symbol",
     ])
     .first();
 

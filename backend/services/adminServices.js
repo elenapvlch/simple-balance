@@ -21,7 +21,7 @@ const createNews = async ({ userId, title, content }) => {
       content,
       author_id: userId,
     })
-    .returning(["id", "title", "content", "published_at", "author_id"]);
+    .returning(["id", "title", "content", "created_at", "author_id"]);
 
   return newPost;
 };
@@ -57,7 +57,7 @@ const updateNewsById = async ({ newsId, title, content }) => {
   const [updatedNews] = await knex("news")
     .where({ id: newsId })
     .update(updateData)
-    .returning(["id", "title", "content", "published_at", "author_id"]);
+    .returning(["id", "title", "content", "created_at", "author_id"]);
 
   return updatedNews;
 };
@@ -67,13 +67,13 @@ const addRates = async ({ baseCurrencyId, date, rates, userId }) => {
     base_currency_id: baseCurrencyId,
     target_currency_id: targetCurrencyId,
     rate: value,
-    date,
+    rate_date: date,
     updated_by: userId,
   }));
 
   const insertedOrUpdated = await knex("exchange_rates")
     .insert(dataToInsert)
-    .onConflict(["base_currency_id", "target_currency_id", "date"])
+    .onConflict(["base_currency_id", "target_currency_id", "rate_date"])
     .merge()
     .returning("*");
 
@@ -86,7 +86,7 @@ const addRates = async ({ baseCurrencyId, date, rates, userId }) => {
 const getRatesByBaseCurrency = async (baseCurrencyId) => {
   const result = await knex("exchange_rates")
     .select(
-      "exchange_rates.date",
+      "exchange_rates.rate_date",
       knex.raw(`
         json_agg(
           json_build_object(
@@ -106,15 +106,15 @@ const getRatesByBaseCurrency = async (baseCurrencyId) => {
       "exchange_rates.target_currency_id",
     )
     .where("exchange_rates.base_currency_id", baseCurrencyId)
-    .groupBy("exchange_rates.date")
-    .orderBy("exchange_rates.date", "desc");
+    .groupBy("exchange_rates.rate_date")
+    .orderBy("exchange_rates.rate_date", "desc");
 
   return result;
 };
 
 const deleteExchangeRatesByDate = async (baseCurrencyId, date) => {
   const deletedCount = await knex("exchange_rates")
-    .where({ base_currency_id: baseCurrencyId, date })
+    .where({ base_currency_id: baseCurrencyId, rate_date: date })
     .del();
 
   if (!deletedCount || deletedCount === 0) {

@@ -35,29 +35,34 @@ export const authValidate = (values) => {
 
 export const transactionsValidate = (values) => {
   const errors = {};
-  const { title, amount, selectedCategory, date } = values;
 
   if ("title" in values) {
-    if (!title.trim()) {
-      errors.title = "Titile is required";
+    const title = values.title?.trim();
+    if (!title) {
+      errors.title = "Title is required";
     } else if (title.length > 200) {
       errors.title = "Title must be no more than 200 characters long";
     }
   }
 
   if ("amount" in values) {
-    const num = parseFloat(amount);
-    if (isNaN(num) || num <= 0) {
+    const raw = String(values.amount ?? "").trim();
+    const num = Number(raw);
+    if (!raw || !Number.isFinite(num) || num <= 0) {
       errors.amount = "Amount must be greater than 0";
+    } else if (!/^\d{1,12}(\.\d{1,8})?$/.test(raw)) {
+      errors.amount = "Too many digits";
     }
   }
 
-  if ("selectedCategory" in values && !selectedCategory) {
+  if ("selectedCategory" in values && !values.selectedCategory) {
     errors.selectedCategory = "Category is required";
   }
 
-  if ("date" in values && !date) {
-    errors.date = "Date is required";
+  if ("date" in values) {
+    if (!values.date) errors.date = "Date is required";
+    else if (values.date < "1970-01-01" || values.date > "2100-01-01")
+      errors.date = "Date is out of range";
   }
 
   return errors;

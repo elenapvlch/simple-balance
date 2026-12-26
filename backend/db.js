@@ -1,3 +1,6 @@
+const pg = require("pg");
+pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v);
+
 const environment = process.env.NODE_ENV || "development";
 const config = require("./knexfile.js")[environment];
 

@@ -113,8 +113,8 @@ const updateUserById = async ({
 
 const getAllNews = async () => {
   const allNews = await knex("news")
-    .select("id", "title", "content", "published_at", "author_id")
-    .orderBy("published_at", "desc");
+    .select("id", "title", "content", "created_at", "author_id")
+    .orderBy("created_at", "desc");
 
   return allNews;
 };
@@ -122,7 +122,7 @@ const getAllNews = async () => {
 const getCurrentNews = async (newsId) => {
   const news = await knex("news")
     .where({ id: newsId })
-    .select("id", "title", "content", "published_at", "author_id")
+    .select("id", "title", "content", "created_at", "author_id")
     .first();
 
   return news;
@@ -135,7 +135,7 @@ const getCurrentRates = async (userId) => {
     .first();
 
   const latestDateQuery = knex("exchange_rates")
-    .max("date")
+    .max("rate_date")
     .where("base_currency_id", user.base_currency_id);
 
   const rates = await knex("exchange_rates")
@@ -143,7 +143,7 @@ const getCurrentRates = async (userId) => {
       "exchange_rates.id",
       "exchange_rates.rate",
       "exchange_rates.target_currency_id",
-      "exchange_rates.date",
+      "exchange_rates.rate_date",
       "target.code as target_code",
     )
     .join(
@@ -152,12 +152,12 @@ const getCurrentRates = async (userId) => {
       "exchange_rates.target_currency_id",
     )
     .where("exchange_rates.base_currency_id", user.base_currency_id)
-    .where("exchange_rates.date", "=", latestDateQuery)
+    .where("exchange_rates.rate_date", "=", latestDateQuery)
     .orderBy("exchange_rates.target_currency_id");
 
   return {
     base_currency_id: user.base_currency_id,
-    date: rates[0]?.date || null,
+    date: rates[0]?.rate_date || null,
     rates,
   };
 };
